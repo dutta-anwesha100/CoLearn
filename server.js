@@ -2,10 +2,13 @@ require("dotenv").config();
 const express = require("express"); //imports express
 const authRoutes = require("./routes/auth.routes");
 const connectDB = require("./config/db");
+const educatorRoutes = require("./routes/educator.routes");
 
 const app = express(); //creates our application
 app.use(express.json());
 app.use("/api/auth", authRoutes);
+app.use("/api/educator", educatorRoutes);
+
 app.get("/", (req, res) => {
   res.send("Welcome to CoLearn!");
 });
