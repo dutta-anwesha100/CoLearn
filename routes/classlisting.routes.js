@@ -4,6 +4,8 @@ const {
   createClassListing,
   getMyClassListings,
   getClassListingById,
+  updateClassListing,
+  deleteClassListing,
 } = require("../controllers/classlisting.controller");
 
 const protect = require("../middleware/auth.middleware");
@@ -14,5 +16,9 @@ router.post("/", protect, authorize(["educator"]), createClassListing);
 router.get("/my", protect, authorize(["educator"]), getMyClassListings);
 
 router.get("/:id", getClassListingById);
+
+router.patch("/:id", protect, authorize(["educator"]), updateClassListing);
+
+router.delete("/:id", protect, authorize(["educator"]), deleteClassListing);
 
 module.exports = router;

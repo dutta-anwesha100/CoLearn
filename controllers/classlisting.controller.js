@@ -89,8 +89,129 @@ const getClassListingById = async (req, res) => {
   }
 };
 
+const updateClassListing = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+
+    const educatorProfile = await EducatorProfile.findOne({
+      user: userId,
+    });
+
+    if (!educatorProfile) {
+      return res.status(404).json({
+        message: "Educator profile not found.",
+      });
+    }
+    const classListing = await ClassListing.findOne({
+      _id: req.params.id,
+      educator: educatorProfile._id,
+    });
+
+    if (!classListing) {
+      return res.status(404).json({
+        message: "Class listing not found.",
+      });
+    }
+    const allowedFields = [
+      "title",
+      "description",
+      "subject",
+      "academicLevel",
+      "batches",
+      "status",
+    ];
+
+    const updates = {};
+
+    for (const field of allowedFields) {
+      if (req.body[field] !== undefined) {
+        updates[field] = req.body[field];
+      }
+    }
+    if (Object.keys(updates).length === 0) {
+      return res.status(400).json({
+        message: "No valid fields provided for update.",
+      });
+    }
+    const updatedClassListing = await ClassListing.findByIdAndUpdate(
+      classListing._id,
+      { $set: updates },
+      {
+        new: true,
+        runValidators: true,
+      },
+    );
+    return res.status(200).json({
+      message: "Class listing updated successfully.",
+      classListing: updatedClassListing,
+    });
+  } catch (error) {
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid class listing ID.",
+      });
+    }
+
+    if (error.name === "ValidationError") {
+      return res.status(400).json({
+        message: "Invalid class listing data.",
+        error: error.message,
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to update class listing.",
+      error: error.message,
+    });
+  }
+};
+
+const deleteClassListing = async (req, res) => {
+  try {
+    const userId = req.user.userId;
+
+    const educatorProfile = await EducatorProfile.findOne({
+      user: userId,
+    });
+
+    if (!educatorProfile) {
+      return res.status(404).json({
+        message: "Educator profile not found.",
+      });
+    }
+    const classListing = await ClassListing.findOne({
+      _id: req.params.id,
+      educator: educatorProfile._id,
+    });
+
+    if (!classListing) {
+      return res.status(404).json({
+        message: "Class listing not found.",
+      });
+    }
+    await ClassListing.findByIdAndDelete(classListing._id);
+
+    return res.status(200).json({
+      message: "Class listing deleted successfully.",
+    });
+  } catch (error) {
+    if (error.name === "CastError") {
+      return res.status(400).json({
+        message: "Invalid class listing ID.",
+      });
+    }
+
+    return res.status(500).json({
+      message: "Failed to delete class listing.",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   createClassListing,
   getMyClassListings,
   getClassListingById,
+  updateClassListing,
+  deleteClassListing,
 };
