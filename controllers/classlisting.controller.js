@@ -73,6 +73,67 @@ const getActiveClassListings = async (req, res) => {
     if (req.query.academicLevel) {
       filters.academicLevel = req.query.academicLevel;
     }
+    const minFee = req.query.minFee;
+    const maxFee = req.query.maxFee;
+
+    // Validate fee values
+    if (
+      (minFee !== undefined &&
+        (!Number.isFinite(Number(minFee)) || Number(minFee) <= 0)) ||
+      (maxFee !== undefined &&
+        (!Number.isFinite(Number(maxFee)) || Number(maxFee) <= 0))
+    ) {
+      return res.status(400).json({
+        message: "Fee values must be valid positive numbers.",
+      });
+    }
+
+    // Validate fee range
+    if (
+      minFee !== undefined &&
+      maxFee !== undefined &&
+      Number(minFee) > Number(maxFee)
+    ) {
+      return res.status(400).json({
+        message: "Minimum fee cannot be greater than maximum fee.",
+      });
+    }
+
+    // Build fee filter
+    const feeFilter = {};
+
+    if (minFee !== undefined) {
+      feeFilter.$gte = Number(minFee);
+    }
+
+    if (maxFee !== undefined) {
+      feeFilter.$lte = Number(maxFee);
+    }
+    const teachingMode = req.query.teachingMode;
+    if (teachingMode && !["online", "offline", "both"].includes(teachingMode)) {
+      return res.status(400).json({
+        message:
+          "Invalid teaching mode. Allowed values are online, offline, and both.",
+      });
+    }
+    if (Object.keys(feeFilter).length > 0) {
+      filters.batches = {
+        $elemMatch: {
+          "fee.amount": feeFilter,
+        },
+      };
+    }
+    if (teachingMode) {
+      const educatorProfiles = await EducatorProfile.find({
+        teachingMode: {
+          $in: [teachingMode, "both"],
+        },
+      });
+      const educatorIds = educatorProfiles.map((profile) => profile._id);
+      filters.educator = {
+        $in: educatorIds,
+      };
+    }
     const classListings = await ClassListing.find(filters);
     return res.status(200).json({
       count: classListings.length,
