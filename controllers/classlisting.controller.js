@@ -62,6 +62,23 @@ const getMyClassListings = async (req, res) => {
   }
 };
 
+const getActiveClassListings = async (req, res) => {
+  try {
+    const classListings = await ClassListing.find({
+      status: "active",
+    });
+    return res.status(200).json({
+      count: classListings.length,
+      classListings,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Failed to retrieve active class listings.",
+      error: error.message,
+    });
+  }
+};
+
 const getClassListingById = async (req, res) => {
   try {
     const classListingId = req.params.id;
@@ -214,4 +231,5 @@ module.exports = {
   getClassListingById,
   updateClassListing,
   deleteClassListing,
+  getActiveClassListings,
 };
