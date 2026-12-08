@@ -64,9 +64,16 @@ const getMyClassListings = async (req, res) => {
 
 const getActiveClassListings = async (req, res) => {
   try {
-    const classListings = await ClassListing.find({
+    const filters = {
       status: "active",
-    });
+    };
+    if (req.query.subject) {
+      filters.subject = req.query.subject;
+    }
+    if (req.query.academicLevel) {
+      filters.academicLevel = req.query.academicLevel;
+    }
+    const classListings = await ClassListing.find(filters);
     return res.status(200).json({
       count: classListings.length,
       classListings,
