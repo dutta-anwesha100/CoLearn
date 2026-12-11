@@ -4,12 +4,14 @@ const authRoutes = require("./routes/auth.routes");
 const connectDB = require("./config/db");
 const educatorRoutes = require("./routes/educator.routes");
 const classListingRoutes = require("./routes/classlisting.routes");
+const applicationRoutes = require("./routes/application.routes");
 
 const app = express(); //creates our application
 app.use(express.json());
 app.use("/api/auth", authRoutes);
 app.use("/api/educator", educatorRoutes);
 app.use("/api/classes", classListingRoutes);
+app.use("/api/applications", applicationRoutes);
 
 app.get("/", (req, res) => {
   res.send("Welcome to CoLearn!");
