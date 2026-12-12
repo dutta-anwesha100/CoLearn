@@ -1,5 +1,6 @@
 const Application = require("../models/application.model");
 const ClassListing = require("../models/classlisting.model");
+const EducatorProfile = require("../models/educatorProfile.model");
 const mongoose = require("mongoose");
 const applyForClass = async (req, res) => {
   try {
@@ -59,6 +60,42 @@ const applyForClass = async (req, res) => {
   }
 };
 
+const getEducatorApplications = async (req, res) => {
+  try {
+    const educatorProfile = await EducatorProfile.findOne({
+      user: req.user.userId,
+    });
+
+    if (!educatorProfile) {
+      return res.status(404).json({
+        message: "Educator profile not found.",
+      });
+    }
+    const classListings = await ClassListing.find({
+      educator: educatorProfile._id,
+    });
+
+    const classListingIds = classListings.map((listing) => listing._id);
+    const applications = await Application.find({
+      classListing: {
+        $in: classListingIds,
+      },
+    })
+      .populate("student", "name email")
+      .populate("classListing", "title subject academicLevel");
+    return res.status(200).json({
+      count: applications.length,
+      applications,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Failed to retrieve applications.",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   applyForClass,
+  getEducatorApplications,
 };
