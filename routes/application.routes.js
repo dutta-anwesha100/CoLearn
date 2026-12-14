@@ -4,6 +4,7 @@ const router = express.Router();
 const {
   applyForClass,
   getEducatorApplications,
+  updateApplicationStatus,
 } = require("../controllers/application.controller");
 
 const protect = require("../middleware/auth.middleware");
@@ -15,6 +16,12 @@ router.get(
   protect,
   authorize(["educator"]),
   getEducatorApplications,
+);
+router.patch(
+  "/:id/:action",
+  protect,
+  authorize(["educator"]),
+  updateApplicationStatus,
 );
 
 module.exports = router;

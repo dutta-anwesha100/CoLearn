@@ -95,7 +95,77 @@ const getEducatorApplications = async (req, res) => {
   }
 };
 
+const updateApplicationStatus = async (req, res) => {
+  try {
+    const { id, action } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({
+        message: "Invalid application ID.",
+      });
+    }
+
+    let newStatus;
+
+    if (action === "accept") {
+      newStatus = "accepted";
+    } else if (action === "reject") {
+      newStatus = "rejected";
+    } else {
+      return res.status(400).json({
+        message: "Invalid action. Use accept or reject.",
+      });
+    }
+    const application = await Application.findById(id);
+
+    if (!application) {
+      return res.status(404).json({
+        message: "Application not found.",
+      });
+    }
+    const educatorProfile = await EducatorProfile.findOne({
+      user: req.user.userId,
+    });
+
+    if (!educatorProfile) {
+      return res.status(404).json({
+        message: "Educator profile not found.",
+      });
+    }
+
+    const classListing = await ClassListing.findOne({
+      _id: application.classListing,
+      educator: educatorProfile._id,
+    });
+
+    if (!classListing) {
+      return res.status(404).json({
+        message: "You are not authorized to manage this application.",
+      });
+    }
+    if (application.status !== "pending") {
+      return res.status(409).json({
+        message: `This application has already been ${application.status}.`,
+      });
+    }
+    application.status = newStatus;
+
+    await application.save();
+
+    return res.status(200).json({
+      message: `Application ${newStatus} successfully.`,
+      application,
+    });
+  } catch (error) {
+    return res.status(500).json({
+      message: "Failed to update application status.",
+      error: error.message,
+    });
+  }
+};
+
 module.exports = {
   applyForClass,
   getEducatorApplications,
+  updateApplicationStatus,
 };
