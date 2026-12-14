@@ -11,6 +11,10 @@ const applicationSchema = new mongoose.Schema(
       ref: "ClassListing",
       required: true,
     },
+    batchId: {
+      type: mongoose.Schema.Types.ObjectId,
+      required: true,
+    },
     status: {
       type: String,
       enum: ["pending", "accepted", "rejected", "withdrawn"],
@@ -27,6 +31,9 @@ const applicationSchema = new mongoose.Schema(
   },
 );
 
-applicationSchema.index({ student: 1, classListing: 1 }, { unique: true });
+applicationSchema.index(
+  { student: 1, classListing: 1, batchId: 1 },
+  { unique: true },
+);
 
 module.exports = mongoose.model("Application", applicationSchema);

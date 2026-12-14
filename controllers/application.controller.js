@@ -4,15 +4,18 @@ const EducatorProfile = require("../models/educatorProfile.model");
 const mongoose = require("mongoose");
 const applyForClass = async (req, res) => {
   try {
-    const { classListing, message } = req.body;
-    if (!classListing) {
+    const { classListing, batchId, message } = req.body;
+    if (!classListing || !batchId) {
       return res.status(400).json({
-        message: "Class listing ID is required.",
+        message: "Class listing ID and batch ID are required.",
       });
     }
-    if (!mongoose.Types.ObjectId.isValid(classListing)) {
+    if (
+      !mongoose.Types.ObjectId.isValid(classListing) ||
+      !mongoose.Types.ObjectId.isValid(batchId)
+    ) {
       return res.status(400).json({
-        message: "Invalid class listing ID.",
+        message: "Invalid class listing ID or batch ID.",
       });
     }
     const existingClass = await ClassListing.findById(classListing);
@@ -20,6 +23,14 @@ const applyForClass = async (req, res) => {
     if (!existingClass) {
       return res.status(404).json({
         message: "Class listing not found.",
+      });
+    }
+
+    const selectedBatch = existingClass.batches.id(batchId);
+
+    if (!selectedBatch) {
+      return res.status(404).json({
+        message: "Selected batch not found in this class.",
       });
     }
     if (existingClass.status !== "active") {
@@ -30,6 +41,7 @@ const applyForClass = async (req, res) => {
     const existingApplication = await Application.findOne({
       student: req.user.userId,
       classListing: classListing,
+      batchId: batchId,
     });
 
     if (existingApplication) {
@@ -40,6 +52,7 @@ const applyForClass = async (req, res) => {
     const newApplication = await Application.create({
       student: req.user.userId,
       classListing: classListing,
+      batchId: batchId,
       message: message,
     });
     return res.status(201).json({
@@ -77,9 +90,7 @@ const getEducatorApplications = async (req, res) => {
 
     const classListingIds = classListings.map((listing) => listing._id);
     const applications = await Application.find({
-      classListing: {
-        $in: classListingIds,
-      },
+      classListing: { $in: classListingIds },
     })
       .populate("student", "name email")
       .populate("classListing", "title subject academicLevel");
