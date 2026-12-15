@@ -1,6 +1,7 @@
 const Application = require("../models/application.model");
 const ClassListing = require("../models/classlisting.model");
 const EducatorProfile = require("../models/educatorProfile.model");
+const Enrolment = require("../models/enrolment.model");
 const mongoose = require("mongoose");
 const applyForClass = async (req, res) => {
   try {
@@ -159,9 +160,31 @@ const updateApplicationStatus = async (req, res) => {
         message: `This application has already been ${application.status}.`,
       });
     }
-    application.status = newStatus;
+    const session = await mongoose.startSession();
 
-    await application.save();
+    try {
+      await session.withTransaction(async () => {
+        if (newStatus === "accepted") {
+          await Enrolment.create(
+            [
+              {
+                student: application.student,
+                educator: educatorProfile._id,
+                classListing: application.classListing,
+                batchId: application.batchId,
+                application: application._id,
+              },
+            ],
+            { session },
+          );
+        }
+
+        application.status = newStatus;
+        await application.save({ session });
+      });
+    } finally {
+      await session.endSession();
+    }
 
     return res.status(200).json({
       message: `Application ${newStatus} successfully.`,
