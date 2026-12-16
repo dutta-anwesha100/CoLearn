@@ -41,4 +41,6 @@ const enrolmentSchema = new mongoose.Schema(
   },
 );
 
+enrolmentSchema.index({ application: 1 }, { unique: true });
+
 module.exports = mongoose.model("Enrolment", enrolmentSchema);

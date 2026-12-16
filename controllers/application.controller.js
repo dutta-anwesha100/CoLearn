@@ -160,35 +160,59 @@ const updateApplicationStatus = async (req, res) => {
         message: `This application has already been ${application.status}.`,
       });
     }
+    let updatedApplication;
+
     const session = await mongoose.startSession();
 
     try {
       await session.withTransaction(async () => {
+        updatedApplication = await Application.findOneAndUpdate(
+          {
+            _id: id,
+            status: "pending",
+          },
+          {
+            $set: { status: newStatus },
+          },
+          {
+            new: true,
+            session,
+            runValidators: true,
+          },
+        );
+
+        if (!updatedApplication) {
+          return;
+        }
+
         if (newStatus === "accepted") {
           await Enrolment.create(
             [
               {
-                student: application.student,
+                student: updatedApplication.student,
                 educator: educatorProfile._id,
-                classListing: application.classListing,
-                batchId: application.batchId,
-                application: application._id,
+                classListing: updatedApplication.classListing,
+                batchId: updatedApplication.batchId,
+                application: updatedApplication._id,
               },
             ],
             { session },
           );
         }
-
-        application.status = newStatus;
-        await application.save({ session });
       });
     } finally {
       await session.endSession();
     }
 
+    if (!updatedApplication) {
+      return res.status(409).json({
+        message: "This application has already been processed.",
+      });
+    }
+
     return res.status(200).json({
       message: `Application ${newStatus} successfully.`,
-      application,
+      application: updatedApplication,
     });
   } catch (error) {
     return res.status(500).json({
