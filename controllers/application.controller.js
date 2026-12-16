@@ -186,6 +186,24 @@ const updateApplicationStatus = async (req, res) => {
         }
 
         if (newStatus === "accepted") {
+          const selectedBatch = classListing.batches.id(
+            updatedApplication.batchId,
+          );
+
+          if (!selectedBatch) {
+            throw new Error("Selected batch not found.");
+          }
+
+          const currentEnrolments = await Enrolment.countDocuments({
+            classListing: updatedApplication.classListing,
+            batchId: updatedApplication.batchId,
+            status: "active",
+          }).session(session);
+
+          if (currentEnrolments >= selectedBatch.capacity) {
+            throw new Error("This batch is already full.");
+          }
+
           await Enrolment.create(
             [
               {
@@ -215,6 +233,15 @@ const updateApplicationStatus = async (req, res) => {
       application: updatedApplication,
     });
   } catch (error) {
+    if (
+      error.message === "This batch is already full." ||
+      error.message === "Selected batch not found."
+    ) {
+      return res.status(409).json({
+        message: error.message,
+      });
+    }
+
     return res.status(500).json({
       message: "Failed to update application status.",
       error: error.message,
